@@ -2522,7 +2522,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "apiLevel": 14,
       "pages": 2,
       "pageNames": [
@@ -2741,9 +2741,9 @@
         }
       ],
       "package": "apps/fussball-liga/package.json",
-      "sha256": "a4ab21b9fc711c00d614f065327ba4c4253e7b653f01b253ebe8900f5c55a0b3",
-      "sig": "B5ZVVhtTGK1yetFzFyaaHCtXiI6bYeD2NVxiO9Lg7EpJ396U2b3ABaP28oMNF+cnHPUIU5xgOgF8O5/d7iAF8ujcM3dqce0r8c+2IMoWJZBkQ7CONX8OMHBtQ2QcEKHJvRZbTk4sylEHdHGy/HWs5svcvf0wPj0AmvT9qcadfOTDFdYKcnP+8/7EdQHuwW8JNcJ8OhV/3wt3cjcWkcDXQeGBn+Vao9A+09A9y1mXnY7TtvWr/d/a/DJeJT5qJ9/CqMSzkP8dfVMqJ8f2nut0U9qQJcqtURBaQ6AfZtknHimFM5SFWRL0j0linWYvXXkiWwjvD5NO+pePgHILkNRWGg==",
-      "size": 89102
+      "sha256": "108dde15173a578e758eb214ae5e62f6199158cf1b08573a287c387a45795f3a",
+      "sig": "ZmJOnv6VHPloJkIFCdzxvy9YZpNuYoqVsluZyXTf/nwlzznvzDoDUI31VqnnmaipNDKIGj+N9VOvs/j9afCPMtYE3lRje981tfZKi6HWABLDc7lWPbFfvd3RqU9y1cFBI0xB9E1vOsRnp3xVhj1kNZHhxwirmvtnhWwoI/naJCfy1bZRpRP+JbSRgWGO0whyAXVklD7tfzo92KGd981oCtJkZgwyxteMZqHpmeSP1mMayhgcgAWSCeftJxtF66feNX2BmT9GZTLdDRbYFbLTwvLWyBQkPXDGS5r1jvIsZkSDpAELwT346niyWA6sjmhA7Qh1gRCBOYpDv08I990sdQ==",
+      "size": 89132
     },
     {
       "id": "gaeste-wlan",

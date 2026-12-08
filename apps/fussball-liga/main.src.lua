@@ -739,7 +739,8 @@ local function loadCrests(ctx, now)
   cuLoad()
   local own = d.own
   local m = d.nxt[1]
-  local wm = d.wnext or m
+  -- Spiel des Widgets wie in on_widget: alle Wettbewerbe nur mit dem Schalter wAllComps, sonst das naechste Ligaspiel
+  local wm = (ctx.cfg.wAllComps == true and d.wnext) or m
   local widgetFirst = ctx.view == "dashboard"
   -- kein Entweder-oder: Die Firmware meldet ctx.view = "dashboard", sobald das Geraet nicht im Akku-Zyklus laeuft - auch dann,
   -- wenn die App angezeigt wird. Deshalb immer beide Gruppen, nur die Reihenfolge haengt an der Ansicht.

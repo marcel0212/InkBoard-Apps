@@ -929,7 +929,7 @@ local day=now//86400
 cuLoad()
 local own=d.own
 local m=d.nxt[1]
-local wm=d.wnext or m
+local wm=(ctx.cfg.wAllComps==true and d.wnext) or m
 local widgetFirst=ctx.view=="dashboard"
 local function widget()
 if wm then
