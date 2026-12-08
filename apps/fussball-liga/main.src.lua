@@ -10,8 +10,8 @@
 -- Spiel ueber alle Wettbewerbe fuers Widget). Fehler stehen in der Datei "e". on_draw/on_widget lesen nur diese Dateien.
 -- Die Signatur (Liga|Verein) verhindert, dass nach einem Wechsel der Auswahl noch Daten der alten Auswahl erscheinen.
 -- Der Vereinsname im Einstellungsfeld "team" darf eine Vereinsnummer (OpenLigaDB bzw. football-data.org) oder ein Name sein.
--- Echte Wappen: nur bei OpenLigaDB-Ligen, nur wenn die Wappen-Adresse auf upload.wikimedia.org zeigt (SVG wird ueber die
--- Vorschaubild-Adresse als PNG geholt); sonst und als Rueckfall das Kuerzel-Wappen in der Vereinsfarbe.
+-- Echte Wappen: Wikimedia-Adresse des Anbieters, PNG von football-data.org oder Wikipedia (de/en); die gefundene Adresse wird
+-- je Verein in der Datei "cu" gemerkt (danach 1 Abruf). Sonst und als Rueckfall das Kuerzel-Wappen in der Vereinsfarbe.
 
 local EN = false
 local function T(de, en) if EN then return en end return de end
@@ -328,6 +328,7 @@ end
 
 local function fdGet(path, key, maxBytes, keep, skip)
   sleepGap()
+  HTTPN = HTTPN + 1
   local r, err = http.request{ url = FDB .. path, headers = { ["X-Auth-Token"] = key }, keep = keep, skip = skip, maxBytes = maxBytes }
   if r == nil then
     log("Fussball: " .. tostring(err))
@@ -497,31 +498,90 @@ local function previous(ctx, sig)
   return d
 end
 
--- Wappen ueber die englische Wikipedia: Artikel mit genau dem Vereinsnamen (ein Abruf), sonst Suche "<Name> football club".
--- Der Titel muss das laengste markante Namenswort enthalten (bei mehreren Woertern zwei), sonst wird er verworfen.
-local WIKI = "https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pilicense=any&pithumbsize=250"
+-- ---------------------------------------------------------------------------
+-- Wappen
+-- ---------------------------------------------------------------------------
+-- Die Firmware erlaubt je on_fetch hoechstens 6 Netzabrufe (http.get/request/image zusammen, SCRIPT_HTTP_MAX_CALLS), die
+-- Datenabrufe davor zaehlen mit. Die Wappen nehmen deshalb nur den Rest (6 - HTTPN) und kommen notfalls ueber mehrere Laeufe.
+-- Damit jeder Verein auf Dauer nur EINEN Abruf kostet, merkt sich die App je Verein die gefundene Bildadresse in der Datei "cu"
+-- (Zeilen "schluessel<TAB>wert<TAB>tag"; wert = Bildadresse, "#n" = Suche ab Schritt n fortsetzen, "-" = nichts gefunden).
+-- Quellen je Verein, die erste, die klappt, wird gemerkt:
+--   0) gemerkte Adresse aus "cu"
+--   1) Anbieter-Adresse auf Wikimedia (OpenLigaDB) -> PNG-Vorschaubild; PNG von crests.football-data.org
+--   2) deutsche Wikipedia, Artikel mit genau dem Vereinsnamen (OpenLigaDB liefert deutsche Namen: "Inter Mailand")
+--   3) englische Wikipedia, genauer Artikelname (football-data.org liefert englische Namen)
+--   4) Suche englische Wikipedia "<Name> football club", 5) Suche deutsche Wikipedia "<Name> Fussball"
+-- Andere Bildadressen der Anbieter (imgur, http://img.uefa.com ...) sind nicht in permissions.net und werden nicht versucht.
+local CREST_CALLS = 6 -- Grenze der Firmware je on_fetch
+local CU_MAX = 80     -- gemerkte Vereine
+local MISS_DAYS = 7   -- "nichts gefunden" gilt so viele Tage, dann neuer Versuch
+local WIKI_Q = "/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pilicense=any&pithumbsize=250"
 local WIKI_TITLE = { fkbodoglimt = "FK Bod\195\184/Glimt", bodoglimt = "FK Bod\195\184/Glimt" }
 local STOPW = { club = 1, football = 1, verein = 1, team = 1, city = 1, united = 1, sport = 1 }
+local IMG_HOSTS = { "upload.wikimedia.org", "crests.football-data.org" }
+
+local CU, CU_ORDER, CU_DIRTY = nil, nil, false
+
 local function urlEnc(t)
   return (t:gsub("[^%w ]", function(c) return string.format("%%%02X", c:byte()) end):gsub(" ", "+"))
 end
-local function wikiPick(body, words, longest)
-  local d = json.decode(body)
-  local pages = type(d) == "table" and type(d.query) == "table" and d.query.pages
-  if type(pages) ~= "table" then return nil end
-  local best, bi = nil, 1000
-  for _, p in pairs(pages) do
-    local th = type(p.thumbnail) == "table" and p.thumbnail.source
-    if type(th) == "string" and type(p.title) == "string" then
-      local lt, hits = nk(p.title), 0
-      for _, w in ipairs(words) do if lt:find(w, 1, true) then hits = hits + 1 end end
-      local idx = tonumber(p.index) or 0
-      if lt:find(longest, 1, true) and hits >= math.min(2, #words) and idx < bi then best, bi = th, idx end
+
+local function callsLeft() return CREST_CALLS - HTTPN end
+
+local function cuLoad()
+  if CU then return end
+  CU, CU_ORDER = {}, {}
+  local text = file.read("cu") or ""
+  for line in text:gmatch("[^\n]+") do
+    local f = splitTabs(line)
+    if f[1] and f[1] ~= "" and f[2] and f[2] ~= "" and CU[f[1]] == nil then
+      CU[f[1]] = { v = f[2], day = tonumber(f[3]) or 0 }
+      CU_ORDER[#CU_ORDER + 1] = f[1]
     end
   end
-  return best
 end
-local function wikiThumb(name)
+
+local function cuSet(key, v, day)
+  if CU[key] == nil then CU_ORDER[#CU_ORDER + 1] = key end
+  CU[key] = { v = v, day = day }
+  CU_DIRTY = true
+end
+
+local function cuDel(key)
+  if CU[key] ~= nil then CU[key] = nil; CU_DIRTY = true end
+end
+
+local function cuSave()
+  if not CU_DIRTY then return end
+  local keep = {}
+  for _, k in ipairs(CU_ORDER) do if CU[k] then keep[#keep + 1] = k end end
+  local from = math.max(1, #keep - CU_MAX + 1) -- aelteste Eintraege fallen heraus
+  local out = {}
+  for i = from, #keep do
+    local e = CU[keep[i]]
+    out[#out + 1] = keep[i] .. "\t" .. e.v .. "\t" .. tostring(e.day)
+  end
+  file.write("cu", table.concat(out, "\n"))
+  CU_DIRTY = false
+end
+
+-- Bildadresse des Anbieters, die direkt geladen werden darf (https, Host in permissions.net, PNG/JPEG); nil = nicht ladbar
+local function providerImg(url)
+  if type(url) ~= "string" or url == "" then return nil end
+  local w = crestUrl(url, 250)
+  if w then return w end
+  local host = url:match("^https://([^/:]+)")
+  if not host then return nil end
+  host = host:lower()
+  local okHost = false
+  for _, h in ipairs(IMG_HOSTS) do if host == h then okHost = true end end
+  local l = url:lower()
+  if okHost and (l:find("%.png$") or l:find("%.png%?") or l:find("%.jpe?g$")) then return url end
+  return nil
+end
+
+-- Markante Namenswoerter (klein, ohne Umlaute, mind. 4 Zeichen, ohne Fuellwoerter) und das laengste davon
+local function nameWords(name)
   local words, longest = {}, ""
   for w in name:gmatch("[^%s%-%./]+") do
     local l = nk(w)
@@ -530,126 +590,175 @@ local function wikiThumb(name)
       if #l > #longest then longest = l end
     end
   end
-  if longest == "" then return nil, "kein Suchwort" end
-  NET = NET + 1
-  -- feste Artikeltitel fuer Namen, die die Suche verfehlt (Sonderzeichen: Bod\195\184/Glimt steht in der Wikipedia mit "\195\184")
-  local body, err = http.get(WIKI .. "&titles=" .. urlEnc(WIKI_TITLE[nk(name)] or name), 24000)
-  local th = body and wikiPick(body, words, longest)
-  if th then return th end
-  if NET + 2 > 6 then return nil, "Abrufbudget", true end
-  NET = NET + 1
-  body, err = http.get(WIKI .. "&generator=search&gsrlimit=8&gsrsearch=" .. urlEnc(name .. " football club"), 24000)
-  if not body then return nil, err end
-  th = wikiPick(body, words, longest)
-  if not th then return nil, "kein passender Artikel" end
-  return th
+  return words, longest
 end
 
--- Wappen wie in der eingebauten App, Reihenfolge der Quellen:
---   1) Anbieter-Adresse zeigt auf Wikimedia (OpenLigaDB) -> PNG-Vorschaubild davon
---   2) Wikipedia-Artikelbild ueber den VOLLEN Vereinsnamen ("Liverpool FC", nicht "Liverpool")
---   3) PNG-Wappen des Anbieters (football-data.org: crests.football-data.org/<id>.png)
--- Fehlversuche merkt ctx.data "imf" je Tag; reicht das Abrufbudget nicht, wird NICHT als Fehlschlag gemerkt.
-local function providerPng(url)
-  if type(url) ~= "string" then return nil end
-  local l = url:lower()
-  if l:find("^https://") and (l:find("%.png$") or l:find("%.png%?")) and not l:find("wikimedia", 1, true) then return url end
-  return nil
+-- Artikelbild aus einer Wikipedia-Antwort waehlen. Geprueft werden Artikeltitel UND Bilddateiname zusammen (nach einer Weiterleitung
+-- heisst der Artikel oft anders, z. B. "FC Internazionale Milano" -> "Inter Milan", die Datei "FC_Internazionale_Milano_2021.svg").
+-- exact: genauer Titel - das laengste Wort reicht; Suche: zusaetzlich mind. zwei Namenswoerter (bei mehrteiligen Namen).
+local function wikiPick(body, words, longest, exact)
+  local d = json.decode(body)
+  local pages = type(d) == "table" and type(d.query) == "table" and d.query.pages
+  if type(pages) ~= "table" then return nil end
+  local best, bi = nil, 100000
+  for _, p in pairs(pages) do
+    local th = type(p) == "table" and type(p.thumbnail) == "table" and p.thumbnail.source
+    if type(th) == "string" and type(p.title) == "string" then
+      local txt = nk(p.title) .. "|" .. nk(th:match("([^/]+)$") or "")
+      local hits = 0
+      for _, w in ipairs(words) do if txt:find(w, 1, true) then hits = hits + 1 end end
+      local need = exact and 1 or math.min(2, #words)
+      local idx = tonumber(p.index) or 0
+      if txt:find(longest, 1, true) and hits >= need and idx < bi then best, bi = th, idx end
+    end
+  end
+  return best
 end
 
-local function loadCrest(ctx, slot, url, full, short, w, h, today)
-  local name = (full ~= nil and full ~= "") and full or short
-  local key = nk(name)
-  if key == "" then log("Fussball: Wappen " .. slot .. ": kein Vereinsname") return end
-  local tok = key .. w
-  if ctx.data.get("im_" .. slot) == tok then
-    -- Das Kennzeichen bleibt in den Daten, die Bilddatei geht bei Neuinstallation des Pakets verloren: nur ueberspringen, wenn das Bild da ist
-    if draw.image_size(slot) ~= nil then return end
-    log("Fussball: Wappen " .. slot .. " (" .. name .. "): Kennzeichen da, Bild fehlt - wird neu geladen")
-  end
-  log("Fussball: Wappen " .. slot .. " (" .. name .. ") wird geladen, Abrufe bisher " .. NET)
-  local fk = ctx.data.get("imf")
-  if type(fk) ~= "string" or fk:sub(1, 5) ~= today or #fk > 700 then fk = today end
-  if fk:find("|" .. slot .. tok .. "|", 1, true) then return end
-  local tnow = time.now() or 0
-  local lastTry = tonumber(ctx.data.get("imt_" .. slot)) or 0
-  if tnow > 0 and tnow - lastTry < 90 then
-    log("Fussball: Wappen " .. slot .. " (" .. name .. "): Wartezeit nach Fehlversuch")
-    return
-  end
-  local ok, err = false, nil
-  local function try(u)
-    if NET + 1 > 6 then return "budget" end
-    NET = NET + 1
-    local good, e = http.image(u, slot, w, h)
-    log("Fussball: Wappen " .. slot .. " " .. u:sub(1, 90) .. " -> " .. tostring(good) .. " " .. tostring(e))
-    ok = good == true
-    if not ok then err = e end
-  end
-  local u = crestUrl(url, 250)
-  if u == nil then log("Fussball: Wappen " .. slot .. " (" .. name .. "): keine Wikimedia-Adresse (" .. tostring(url):sub(1, 60) .. ")") end
-  if u and try(u) == "budget" then log("Fussball: Wappen " .. slot .. ": Abrufbudget leer") return end
-  if not ok then
-    local wu, werr, partial = wikiThumb(name)
-    if partial then log("Fussball: Wappen " .. slot .. ": Abrufbudget leer (Wikipedia)") return end
-    if wu then
-      if try(wu) == "budget" then log("Fussball: Wappen " .. slot .. ": Abrufbudget leer") return end
-    else
-      err = werr or err
-    end
-  end
-  if not ok then
-    local pu = providerPng(url)
-    if pu then
-      if try(pu) == "budget" then return end
-    end
-  end
-  if ok then
-    ctx.data.set("im_" .. slot, tok)
+-- Ein Suchschritt (1 Abruf). Gibt Bildadresse | nil, Fehler, voruebergehend(true/false)
+local function wikiStep(step, name, words, longest)
+  local multi = #words >= 2 or name:find("%s") ~= nil
+  local title = WIKI_TITLE[nk(name)] or name
+  local url, exact
+  if step == 2 or step == 3 then
+    -- Genauer Titel nur bei mehrteiligen Namen: "Heidenheim" allein waere der Ortsartikel mit Stadtwappen
+    if not multi then return nil, "uebersprungen", false end
+    url = "https://" .. (step == 2 and "de" or "en") .. ".wikipedia.org" .. WIKI_Q .. "&titles=" .. urlEnc(title)
+    exact = true
+  elseif step == 4 then
+    url = "https://en.wikipedia.org" .. WIKI_Q .. "&generator=search&gsrlimit=8&gsrsearch=" .. urlEnc(name .. " football club")
   else
-    ctx.data.set("imt_" .. slot, tostring(tnow))
-    log("Fussball: Wappen " .. slot .. " (" .. name .. "): " .. tostring(err))
-    ctx.data.set("ie", name:sub(1, 24) .. ": " .. tostring(err):sub(1, 70)) -- im Display sichtbar (Diagnose,)
-    -- Nur endgueltige Fehler (kein Artikel, 403/404, Bildformat) sperren das Wappen fuer den Tag; ein Netzfehler
-    -- (Timeout, Abbruch, 429/5xx) wird beim naechsten Abruf bzw. Oeffnen erneut versucht.
-    local e = tostring(err or ""):lower()
-    if e:find("kein passender", 1, true) or e:find("kein suchwort", 1, true) or e:find("404", 1, true)
-        or e:find("403", 1, true) or e:find("format", 1, true) or e:find("decode", 1, true) then
-      ctx.data.set("imf", fk .. "|" .. slot .. tok .. "|")
-    end
+    url = "https://de.wikipedia.org" .. WIKI_Q .. "&generator=search&gsrlimit=8&gsrsearch=" .. urlEnc(name .. " Fussball")
   end
+  HTTPN = HTTPN + 1
+  local body, err = http.get(url, 24000)
+  if not body then return nil, err, true end
+  local th = wikiPick(body, words, longest, exact)
+  if th then return th end
+  return nil, "kein passender Artikel", false
+end
+
+-- Fehler eines Bild-Abrufs endgueltig (Adresse taugt nicht) oder voruebergehend (Netz, Speicher, Abrufgrenze)?
+local function permanentErr(e)
+  e = tostring(e or ""):lower()
+  return e:find("http 40", 1, true) ~= nil or e:find("http 410", 1, true) ~= nil or e:find("jpeg noch png", 1, true) ~= nil
+    or e:find("dekodier", 1, true) ~= nil or e:find("decode", 1, true) ~= nil or e:find("zu gross", 1, true) ~= nil
+    or e:find("format", 1, true) ~= nil or e:find("permissions.net", 1, true) ~= nil or e:find("nur https", 1, true) ~= nil
+end
+
+local function crestFail(ctx, name, err)
+  log("Fussball: Wappen (" .. name .. "): " .. tostring(err))
+  ctx.data.set("ie", name:sub(1, 24) .. ": " .. tostring(err):sub(1, 70)) -- im Display sichtbar (Diagnose)
+end
+
+-- Laedt das Wappen eines Vereins in den Bild-Slot (w x h). Gibt nichts zurueck; Erfolg steht in ctx.data "im_<slot>".
+local function loadCrest(ctx, slot, url, full, short, w, h, day)
+  local name = cname(full, short)
+  local key = nk(name)
+  if key == "" then return end
+  local tok = key .. w
+  if ctx.data.get("im_" .. slot) == tok and draw.image_size(slot) ~= nil then return end
+  local e = CU[key]
+  if e and e.v == "-" and day - e.day < MISS_DAYS then return end -- kuerzlich nichts gefunden: Kuerzel-Wappen
+  if callsLeft() < 1 then log("Fussball: Wappen " .. slot .. " (" .. name .. "): keine Abrufe mehr frei, naechster Lauf") return end
+  log("Fussball: Wappen " .. slot .. " (" .. name .. ") wird geladen, frei " .. callsLeft())
+
+  -- Bild laden; true = geladen, false + permanent? = Fehler
+  local function img(u)
+    HTTPN = HTTPN + 1
+    local good, err = http.image(u, slot, w, h)
+    log("Fussball: Wappen " .. slot .. " " .. u:sub(1, 90) .. " -> " .. tostring(good) .. (good and "" or (" " .. tostring(err))))
+    if good == true then
+      ctx.data.set("im_" .. slot, tok)
+      cuSet(key, u, day)
+      return true
+    end
+    return false, permanentErr(err), err
+  end
+
+  -- 0) gemerkte Adresse
+  if e and e.v:sub(1, 8) == "https://" then
+    local good, perm, err = img(e.v)
+    if good then return end
+    if not perm then crestFail(ctx, name, err) return end -- Netzfehler: Adresse behalten, spaeter erneut
+    cuDel(key) -- Adresse taugt nicht mehr: neu suchen
+    e = nil
+  end
+  -- 1) Bildadresse des Anbieters (nur beim ersten Suchschritt; "#n" = weiter bei Schritt n)
+  local step = 1
+  if e and e.v:sub(1, 1) == "#" then step = tonumber(e.v:sub(2)) or 1 end
+  if e and e.v == "-" then step = 1 end
+  if step <= 1 then
+    local pu = providerImg(url)
+    if pu then
+      if callsLeft() < 1 then return end
+      local good, perm, err = img(pu)
+      if good then return end
+      if not perm then crestFail(ctx, name, err) return end
+    elseif url and url ~= "" then
+      log("Fussball: Wappen " .. slot .. " (" .. name .. "): Anbieter-Bild nicht ladbar (" .. tostring(url):sub(1, 60) .. ")")
+    end
+    step = 2
+  end
+  -- 2..5) Wikipedia; der erreichte Schritt wird gemerkt, damit ein knappes Budget den naechsten Lauf nicht von vorn beginnen laesst
+  local words, longest = nameWords(name)
+  if longest == "" then cuSet(key, "-", day); crestFail(ctx, name, "kein Suchwort") return end
+  while step <= 5 do
+    if callsLeft() < 1 then cuSet(key, "#" .. step, day) return end
+    local th, err, transient = wikiStep(step, name, words, longest)
+    if th then
+      if callsLeft() < 1 then -- Adresse gefunden, Bild im naechsten Lauf (1 Abruf)
+        cuSet(key, th, day)
+        log("Fussball: Wappen " .. slot .. " (" .. name .. "): Adresse gefunden, Bild folgt im naechsten Lauf")
+        return
+      end
+      local good, perm, ierr = img(th)
+      if good then return end
+      if not perm then cuSet(key, th, day); crestFail(ctx, name, ierr) return end
+      log("Fussball: Wappen " .. slot .. " (" .. name .. "): Wikipedia-Bild unbrauchbar, naechste Quelle")
+    elseif transient then
+      cuSet(key, "#" .. step, day)
+      crestFail(ctx, name, err)
+      return
+    end
+    step = step + 1
+  end
+  cuSet(key, "-", day) -- nirgends gefunden: Kuerzel-Wappen, neuer Versuch nach MISS_DAYS Tagen
+  crestFail(ctx, name, "kein Wappen gefunden")
 end
 
 -- Laedt die fehlenden Wappen aus den gespeicherten Daten (nach jedem Abruf und beim Oeffnen der App).
+-- Reihenfolge = Wichtigkeit: im Dashboard zuerst die beiden Widget-Wappen, dann die der App-Seite.
 local function loadCrests(ctx, now)
   if ctx.cfg.crests == false or now == nil then return end
   D = nil
-  log("Fussball: Wappen laden: Ansicht " .. tostring(ctx.view) .. ", geoeffnet " .. tostring(ctx.opened) .. ", Stil " .. tostring(ctx.cfg.style))
+  log("Fussball: Wappen laden: Ansicht " .. tostring(ctx.view) .. ", geoeffnet " .. tostring(ctx.opened) .. ", Stil " .. tostring(ctx.cfg.style) .. ", Abrufe frei " .. callsLeft())
   local d = readData(ctx)
   if not d or not d.own then log("Fussball: Wappen: keine Daten") return end
-  local today = ("00000" .. tostring(now // 86400)):sub(-5)
+  local day = now // 86400
+  cuLoad()
   local own = d.own
-  if ctx.view == "dashboard" then -- Widget: kleine Wappen des Widget-Spiels (kann ein anderer Wettbewerb sein)
-    local m = d.wnext or d.nxt[1]
-    if m then
-      loadCrest(ctx, "wown", own.icon, own.full, own.name, 60, 40, today)
-      loadCrest(ctx, "wopp", m.oppIcon, m.oppFull, m.opp, 60, 40, today)
-    end
-    -- kein return: Die Firmware meldet ctx.view = "dashboard", sobald das Geraet nicht im Akku-Zyklus laeuft - auch dann,
-    -- wenn die App angezeigt wird. Die grossen Wappen der App-Seite werden deshalb ebenfalls geladen (Budget je Lauf: 6).
-  end
   local m = d.nxt[1]
-  if ctx.cfg.style == "compact" then
-    loadCrest(ctx, "owns", own.icon, own.full, own.name, 44, 26, today)
-  else -- cards, relief, klar und alle anderen Stile zeigen die grossen Wappen
-    loadCrest(ctx, "own", own.icon, own.full, own.name, 203, 135, today)
-    if m then loadCrest(ctx, "opp", m.oppIcon, m.oppFull, m.opp, 203, 135, today) end
+  local wm = d.wnext or m
+  local widgetFirst = ctx.view == "dashboard"
+  -- kein Entweder-oder: Die Firmware meldet ctx.view = "dashboard", sobald das Geraet nicht im Akku-Zyklus laeuft - auch dann,
+  -- wenn die App angezeigt wird. Deshalb immer beide Gruppen, nur die Reihenfolge haengt an der Ansicht.
+  local function widget()
+    if wm then
+      loadCrest(ctx, "wown", own.icon, own.full, own.name, 60, 40, day)
+      loadCrest(ctx, "wopp", wm.oppIcon, wm.oppFull, wm.opp, 60, 40, day)
+    end
   end
-  -- Das Widget zeigt ggf. ein anderes Spiel (anderer Wettbewerb) - dessen Gegner gleich mitladen, wenn Abrufe frei sind
-  local wm = d.wnext
-  if wm and cname(wm.oppFull, wm.opp) ~= (m and cname(m.oppFull, m.opp) or "") then
-    loadCrest(ctx, "wopp", wm.oppIcon, wm.oppFull, wm.opp, 60, 40, today)
+  local function page()
+    if ctx.cfg.style == "compact" then
+      loadCrest(ctx, "owns", own.icon, own.full, own.name, 44, 26, day)
+    else -- cards, relief, klar und alle anderen Stile zeigen die grossen Wappen
+      loadCrest(ctx, "own", own.icon, own.full, own.name, 203, 135, day)
+      if m then loadCrest(ctx, "opp", m.oppIcon, m.oppFull, m.opp, 203, 135, day) end
+    end
   end
+  if widgetFirst then widget(); page() else page(); widget() end
+  cuSave()
 end
 
 -- OpenLigaDB: Liga mit Tabelle (Bundesliga, 2. Bundesliga, 3. Liga)

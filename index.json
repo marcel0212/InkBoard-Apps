@@ -2522,7 +2522,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "apiLevel": 14,
       "pages": 2,
       "pageNames": [
@@ -2564,7 +2564,8 @@
         "crests.football-data.org",
         "upload.wikimedia.org",
         "thumb.wikimedia.org",
-        "en.wikipedia.org"
+        "en.wikipedia.org",
+        "de.wikipedia.org"
       ],
       "icon": "apps/fussball-liga/icon.svg",
       "previews": [
@@ -2740,9 +2741,9 @@
         }
       ],
       "package": "apps/fussball-liga/package.json",
-      "sha256": "4373ca90d94ebdf831ccfb8ca267287fa8d16f62626d62b173e91959ea01a8c6",
-      "sig": "u4RboypJVl1PGqiTUdDuVmGOyMbrlwe1smEEAJAtyR/O6+w5z4UC9+CstsAjtAjwygAuSdE2qhRTxE1raEAKLNatPJyFREZLJr83XuihYnvUzFC3O/Ml88ab9DnpNE+2nwlYSbK81P8oJmwdhpmClxBal6VnsyhF8bSrueHclmn4N764z+lz7Zd3UpMLvYia5QmDbsz2SkYluDbnauSXCeAS7sDxUXg6BonGqUGUJhXd/Ie2hCJ1gqpEtPwxJjUm5FrpcQgjxeTYioaX5RpnvpgvefvUXSNxR/R+tyldYzZwWlwtYXK9Iq7W6qDp114ILzdGqpmyf1pufA8xycLswA==",
-      "size": 86756
+      "sha256": "a4ab21b9fc711c00d614f065327ba4c4253e7b653f01b253ebe8900f5c55a0b3",
+      "sig": "B5ZVVhtTGK1yetFzFyaaHCtXiI6bYeD2NVxiO9Lg7EpJ396U2b3ABaP28oMNF+cnHPUIU5xgOgF8O5/d7iAF8ujcM3dqce0r8c+2IMoWJZBkQ7CONX8OMHBtQ2QcEKHJvRZbTk4sylEHdHGy/HWs5svcvf0wPj0AmvT9qcadfOTDFdYKcnP+8/7EdQHuwW8JNcJ8OhV/3wt3cjcWkcDXQeGBn+Vao9A+09A9y1mXnY7TtvWr/d/a/DJeJT5qJ9/CqMSzkP8dfVMqJ8f2nut0U9qQJcqtURBaQ6AfZtknHimFM5SFWRL0j0linWYvXXkiWwjvD5NO+pePgHILkNRWGg==",
+      "size": 89102
     },
     {
       "id": "gaeste-wlan",

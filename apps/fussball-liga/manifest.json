@@ -4,7 +4,7 @@
     "de": "Fußball",
     "en": "Football"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "apiLevel": 14,
   "pages": [
     {
@@ -29,7 +29,8 @@
       "crests.football-data.org",
       "upload.wikimedia.org",
       "thumb.wikimedia.org",
-      "en.wikipedia.org"
+      "en.wikipedia.org",
+      "de.wikipedia.org"
     ]
   },
   "sections": [
