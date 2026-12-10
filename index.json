@@ -6402,7 +6402,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "apiLevel": 20,
       "pages": 3,
       "pageNames": [
@@ -6742,9 +6742,9 @@
         }
       ],
       "package": "apps/weather-station/package.json",
-      "sha256": "0207b6a0b35a81b2805c83d11863f82d26571153d474197d477fa8d7c7d7ae5f",
-      "sig": "gEbsXh1RsCzvC9++PQFDkCoI3wWL265CcAUM7GhlsHQTEaQWVIMSO7+0d+6ujwnyslxhMV8/NCz1ndtKMjJfvgg0WRnMkebJvd1Sa4LyKFYOPBzsscBiTBykT/o43UC0Jonl6qzvtjbt9ovKRDNkgFNzUl4z3ERIkAVJavymIZjqH+eUUYvlydkKsEfYaFuF+EYLUN/91bxCy04XU6hasL1UEj+aGzn5kq31k/YNxcf6MTHdmXHJAUacSRRM1WZVnyIr8HxnNwFNvFL7EGKAlarS3Ln5Rh2rPupkNxHurtF819QhqG+yX/HAcUNdwQzk149ccNsi8UKoD7Dbjox2Pg==",
-      "size": 75227
+      "sha256": "f08b9f2957c3a2a991bd5a737bf765ec1afbbec2f3255f7e95abc03385ce5562",
+      "sig": "sm1m+Yy9E/RRvzF1oetZ7AkQ+IoMHD7rY/lHWboxdPQufcJ978XNyhC0im5UMV9LUyV4Gm2z7ml2Qvef8ujv8RN2lj3oIBcwzTM0Sg4/rR3yaNG53wctG3NZlKDkAqRgbWD9nzkXZWoM9Mvw8hnGoQsVBUW/ofLVT5//fZJ5dqFNgaIN6fo08Uw4ll8C+klEqt2eoyA1vY2/7ZK/A2dUBwTdaeRurOBBb9ZQD4xNY2peZCBXQ+/YQLJ46XzbLJWVCGW1nLb1O0VXpdlDfgGwGbYSGNA7o1O38Xgz3nnQkrMl1LDRWo3gAd9Trvm+YbU/2jB1dHEG+FvBrWs2/iM3cg==",
+      "size": 75646
     },
     {
       "id": "weltzeit-uhr",

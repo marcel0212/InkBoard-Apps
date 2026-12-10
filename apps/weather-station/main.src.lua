@@ -281,25 +281,34 @@ local drawPortrait -- unten definiert (Hochformat)
 -- Bento (cards) und Slate (flat): gleiche Positionen, Slate ohne Karten (dünne Trennlinien)
 local function drawBigStyle(w, ctx, flat)
   if draw.height > draw.width then return drawPortrait(w, ctx, flat, false) end
+  -- Hoehe an den Platz anpassen: unter der Seite steht die Bedienhinweis-Zeile der Firmware (draw.height ist dann kuerzer).
+  -- Vorher lagen die Kaesten fest bei 474 px und der Hinweis "Drehen: Seite wechseln ..." stand im Tageskasten.
+  local need = draw.top + 2 + 426 + 10 -- unterer Kasten + Schatten + Luft zur Hinweiszeile
+  local over = math.max(0, need - draw.height)
+  local cutFact = math.min(over, 28); over = over - cutFact
+  local cutGap = math.min(over, 8); over = over - cutGap
+  local cutTitle = math.min(over, 6); over = over - cutTitle
+  local cutHour = math.min(over, 12)
   local y = draw.top + 2
-  titleBlock(w, ctx, y, 20, 38)
-  y = y + 54
+  titleBlock(w, ctx, y, 20, 38 - cutTitle // 2)
+  y = y + 54 - cutTitle
   local factY = y
-  local factRowH = 140
+  local factRowH = 140 - cutFact
   local cardW = W - 2 * CARD_MARGIN
   local function section(top, h)
     if flat then hline(CARD_MARGIN, top, cardW) else accentCard(CARD_MARGIN, top, cardW, h) end
   end
   section(factY - 10, factRowH + 20)
-  wxIcon(w.cond, 104, factY + factRowH // 2, 112, w.night)
-  bigTemp(190, factY + 69, w.temp)
-  draw.text(190, factY + 90, feelsText(w, ctx), "normal", color.BLACK)
-  factGrid(w, ctx, 345, 20, 26, 34, factY + 6, 18)
-  y = factY + factRowH + 26
+  wxIcon(w.cond, 104, factY + factRowH // 2, math.min(112, factRowH - 16), w.night)
+  bigTemp(190, factY + factRowH // 2 - 1, w.temp)
+  draw.text(190, factY + factRowH // 2 + 20, feelsText(w, ctx), "normal", color.BLACK)
+  factGrid(w, ctx, 345, 20, 26, (factRowH - 4) // 4, factY + 6, 18)
+  y = factY + factRowH + 26 - cutGap
   if #w.hourly >= 2 then
-    section(y - 10, 102)
-    hourlyBlock(w, y, 60, 28, 40, CARD_MARGIN + (flat and 8 or 18), 8, 24, 17, 38)
-    y = y + 40 + 68
+    local sparkH = 40 - cutHour
+    section(y - 10, 102 - cutHour)
+    hourlyBlock(w, y, 60, 28, sparkH, CARD_MARGIN + (flat and 8 or 18), 8, 24, 17, 38)
+    y = y + sparkH + 68
   end
   if #w.daily > 0 then
     section(y - 10, 106)
