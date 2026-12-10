@@ -2096,7 +2096,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "apiLevel": 11,
       "pages": 3,
       "pageNames": [
@@ -2342,9 +2342,9 @@
         }
       ],
       "package": "apps/formel-1/package.json",
-      "sha256": "d9535ae5bc6a623d932005d015132a0e225b79290893cea8c7d9af3b7db4b260",
-      "sig": "lCv+XPndogr8r6epGiYNXhhHiIqYRjf4egia07nozChHT86MSkdZ1rPaaL1W8oVaefQFByHu795aS2ZcbBEcTJSE7Rgyuu88xxCNtiSJvNavT0kMIDzIaX7I6bH6H3bswmT7yGE9LdYRs/Qdu/TZPCGER8pQqUuqPHOK60xzxO/KgaIAeIVgftDyIWlhyNzkc5xzfc8wPP1s0En0HGPcnDNg64RAGRl1SvKkBZO5sBOOyEz0Kf0DjuXXtA1uHCw6qL9h44MH2z09uAiKulh/Ffv3bX2myK6t4BfEu5oKTHVMVxdqLJD0h7tOGv7PJuHag/hmZ9qM+CSH0zkzTEHsWw==",
-      "size": 71664
+      "sha256": "97e0a13a205d1a435fa05bf084bc7c67002fc2958e149593132047f2154b1a66",
+      "sig": "WWM/fhrgFe+6uQ/Fi4/Omc4smEKi0Oi/tvusfKVS+HpiX7t3/2nUrxqwFR/CacvjYB3xOVEtHvUvwoZuobty0+k6CAhPjDjWNacUIVe/+MgxOtA+7lfHqory4UhQpbCUgylWtS5ioXWuHqcBH2pt2wTstivSEmJTNf6Q228w13voZ2ShWaHp2IsXmKoTEUI7GlaWl/Fd4e+WCMy3HYQ8KINguPmk3x+q1MBxckR9QaQ/txzRs2YOkDEJcnaMyHihQ+Ik8QX0cji/xTGgHpYDJxqgLh8d1D5QjGPBysugMH533KIAEJI2PWV/3DbXLLU74l78VZole6GIDE7D8kcgSw==",
+      "size": 71709
     },
     {
       "id": "fuel-prices",
@@ -2522,7 +2522,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "apiLevel": 14,
       "pages": 2,
       "pageNames": [
@@ -2741,9 +2741,9 @@
         }
       ],
       "package": "apps/fussball-liga/package.json",
-      "sha256": "108dde15173a578e758eb214ae5e62f6199158cf1b08573a287c387a45795f3a",
-      "sig": "ZmJOnv6VHPloJkIFCdzxvy9YZpNuYoqVsluZyXTf/nwlzznvzDoDUI31VqnnmaipNDKIGj+N9VOvs/j9afCPMtYE3lRje981tfZKi6HWABLDc7lWPbFfvd3RqU9y1cFBI0xB9E1vOsRnp3xVhj1kNZHhxwirmvtnhWwoI/naJCfy1bZRpRP+JbSRgWGO0whyAXVklD7tfzo92KGd981oCtJkZgwyxteMZqHpmeSP1mMayhgcgAWSCeftJxtF66feNX2BmT9GZTLdDRbYFbLTwvLWyBQkPXDGS5r1jvIsZkSDpAELwT346niyWA6sjmhA7Qh1gRCBOYpDv08I990sdQ==",
-      "size": 89132
+      "sha256": "1eafe19ad574a8b6b1f6c5a88a9c0a2b56d32cc0f86422f7e4c236aa57ffcd66",
+      "sig": "fj4MjK7vgkBmdRw96wHU6itRG520dYSBzHW+Lj69mDVZFLqqE2sYwgA1X696VlmIWRuc1DeARzJVw26cGsqVstrVMeb/FHks4kSOz2qGrQcsm2BxkMh29/aYZE31Q4DUwFPqw4ELla2EzIA1D777OT8BdHQst1zBquZQPafXCYXtJdmh8LyqocB+dOFV2aKMsPUyaefEweuqmpXJZb0tiFNQf8LqFPJytGnZQ8H067Fk4aDLDOBqqdbFXC8GaXZ+bjnFONMB/FXHmYtUdAH/BRwrssIOZyp0G7wLT7CQjl5G4P1K8gHDQ7ZCKdtL+LAyfPCbm/dvp7fd+/fOki7bsw==",
+      "size": 89428
     },
     {
       "id": "gaeste-wlan",
@@ -5327,7 +5327,7 @@
       },
       "category": "info",
       "author": "InkBoard",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "apiLevel": 14,
       "pages": 2,
       "pageNames": [
@@ -5534,9 +5534,9 @@
         }
       ],
       "package": "apps/sport-tabellen/package.json",
-      "sha256": "e0e9989843c255940b1b267ddcfa82ea52952a683bbc22dbdde36a94c8f3b63d",
-      "sig": "jjc0s8DKc6KQz+K/jvwg8ky/tWnFrb9CjkxIP54LBkLIEZDPPH25EtbxS2OX2b4DkROa285Bnd6vXzY2C/usNQAd+zVmMk5IgvnQAovNts2HVBxq/Nw7TMACeD57NlL63vqAPJvIwfyVlhgY5nnEAuAeF8JvQSKuT50lOgUrT0BSLJGNV0It81/jtd5k11st5MTos58iWg/cbIeG5RTLamDrQt9Gv2+YucwwLMqGpuCDWoBPCH+TAqCOa+JCivXJT4A7d2g/kP9FvO9jPN+4ZvV289rK+z6+XGHnVEaOUHI+GymAyIF3mEQB6n19jwr4GdHH6NPv8wbDo9bbvkzBVw==",
-      "size": 69406
+      "sha256": "6d144b0ae3982f379d0c6af22db939fe89dec1a717041c9f0c82b3ff6e0099c5",
+      "sig": "QyM1YBjlxSFiDOwMlEBAGZ03LPufFmo6eATEpIHBypzwaRjB9OM83k2LFV3pHMMgLdIdDiTRHW1PxvNbe9ZyFd97HRl8cgtz0EanUdViOE0ayRwBIq5/AMlQSFD4aTmMMpNQy9J3w3xwxorEm7xO7yGodql+dzLlg7cRorRxd6fqPqsgl0mMqVjTEbS/bYy/r494RIh5AOUjclq5fhTIjYUHJRcDTrQrfUha0esgXhy3h1mOi2lih4PLNN9Fc9VfHyrkXLTKj/20ARtFYApAkg+8ECNMAq6tfeG8UBOF1odRD8dlRMbM9zsqPYsCo5d3zqNV9jADN5U/wtt37pDexg==",
+      "size": 69835
     },
     {
       "id": "spotify",

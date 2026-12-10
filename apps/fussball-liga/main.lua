@@ -926,6 +926,9 @@ log("Fussball: Wappen laden: Ansicht "..tostring(ctx.view)..", geoeffnet "..tost
 local d=readData(ctx)
 if not d or not d.own then log("Fussball: Wappen: keine Daten") return end
 local day=now//86400
+for _,k in ipairs({"imf","imt_wown","imt_wopp","imt_own","imt_opp","imt_owns"}) do
+if ctx.data.get(k)~=nil then ctx.data.set(k,nil) end
+end
 cuLoad()
 local own=d.own
 local m=d.nxt[1]
@@ -1235,6 +1238,10 @@ file.write("e",err or "net")
 return false
 end
 file.write("e","")
+D=nil
+local dd=readData(ctx)
+ctx.data.set("wIdle",dd and dd.nxt[1]==nil and (ctx.cfg.wAllComps~=true or dd.wnext==nil) or false)
+D=nil
 if ctx.view=="dashboard" then liveTick(ctx,LIVE_NOW) end
 loadCrests(ctx,now)
 return true

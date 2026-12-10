@@ -938,6 +938,24 @@ function on_fetch(ctx)
       if (not dash or NETN + 2 <= 6) then loadCrests(ctx, now) end
     end
   end
+  -- Saisonpause: haben alle Dashboard-Sportarten (mit Team und geladenen Daten) kein kommendes Spiel mehr, pausiert das
+  -- Widget - in einem Wechsel-Platz zeigt das Dashboard dann die anderen Widgets. Ein Wert fuer die ganze App: zeigt eine
+  -- Sportart noch ein Spiel, laeuft der Wechsel normal. Mit "alle Wettbewerbe" zaehlt auch der zweite Wettbewerb.
+  if dash then
+    local kinds, any, idle = wantedKinds(ctx), false, true
+    for k = 1, 4 do
+      if idle and teamOf(cfg, k) ~= "" and (kinds == nil or kinds[k]) then
+        any = true
+        local m = model(ctx, k)
+        if m == nil or m.nxt[1] ~= nil then idle = false end
+        if idle and cfg.wAllComps == true and altPath(cfg, k) then
+          local a = model(ctx, k, true)
+          if a and a.found and a.nxt[1] ~= nil then idle = false end
+        end
+      end
+    end
+    pcall(ctx.data.set, "wIdle", any and idle) -- hoechstens 16 Schluessel je App: lieber keine Pause als ein Abbruch
+  end
   return ok
 end
 

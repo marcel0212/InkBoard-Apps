@@ -557,6 +557,9 @@ function on_fetch(ctx)
 	local cal = parseCal(calText)
 	local nxt = pickNext(cal, now)
 	local total = totalRounds(cal)
+	-- Saison vorbei (Kalender da, kein Rennen mehr): Widget pausieren - in einem Wechsel-Platz zeigt das Dashboard dann die
+	-- anderen Widgets statt "Saison beendet". Der Kalender wird alle 12 h neu geholt; mit dem neuen Saisonkalender endet die Pause.
+	ctx.data.set("wIdle", #cal > 0 and nxt == nil)
 	local expected = nxt and (nxt.round - 1) or total   -- Rennen, die schon gefahren sein muessen
 
 	local function due(roundKey, timeKey)

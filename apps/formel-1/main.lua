@@ -836,6 +836,7 @@ end
 local cal=parseCal(calText)
 local nxt=pickNext(cal,now)
 local total=totalRounds(cal)
+ctx.data.set("wIdle",#cal>0 and nxt==nil)
 local expected=nxt and (nxt.round - 1) or total
 local function due(roundKey,timeKey)
 local r,t=tonumber(ctx.data.get(roundKey)),tonumber(ctx.data.get(timeKey))

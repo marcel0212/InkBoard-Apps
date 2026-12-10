@@ -736,6 +736,10 @@ local function loadCrests(ctx, now)
   local d = readData(ctx)
   if not d or not d.own then log("Fussball: Wappen: keine Daten") return end
   local day = now // 86400
+  -- Reste der alten Wappen-Logik (bis 1.3) aus ctx.data entfernen: hoechstens 16 Schluessel je App
+  for _, k in ipairs({ "imf", "imt_wown", "imt_wopp", "imt_own", "imt_opp", "imt_owns" }) do
+    if ctx.data.get(k) ~= nil then ctx.data.set(k, nil) end
+  end
   cuLoad()
   local own = d.own
   local m = d.nxt[1]
@@ -1064,6 +1068,13 @@ function on_fetch(ctx)
     return false
   end
   file.write("e", "")
+  -- Kein kommendes Spiel mehr bekannt (Sommerpause, Saisonende): Widget pausieren - in einem Wechsel-Platz zeigt das Dashboard
+  -- dann die anderen Widgets. Sobald der neue Spielplan ein Spiel liefert, endet die Pause.
+  D = nil
+  local dd = readData(ctx)
+  -- wie on_widget: ohne Schalter "alle Wettbewerbe" zaehlt nur das naechste Ligaspiel
+  ctx.data.set("wIdle", dd and dd.nxt[1] == nil and (ctx.cfg.wAllComps ~= true or dd.wnext == nil) or false)
+  D = nil
   if ctx.view == "dashboard" then liveTick(ctx, LIVE_NOW) end
   loadCrests(ctx, now) -- Nach JEDEM Abruf (auch football-data.org), wie die eingebaute App
   return true

@@ -1103,6 +1103,21 @@ if dash then loadWidgetCrests(ctx,now) end
 if (not dash or NETN+2<=6) then loadCrests(ctx,now) end
 end
 end
+if dash then
+local kinds,any,idle=wantedKinds(ctx),false,true
+for k=1,4 do
+if idle and teamOf(cfg,k)~="" and (kinds==nil or kinds[k]) then
+any=true
+local m=model(ctx,k)
+if m==nil or m.nxt[1]~=nil then idle=false end
+if idle and cfg.wAllComps==true and altPath(cfg,k) then
+local a=model(ctx,k,true)
+if a and a.found and a.nxt[1]~=nil then idle=false end
+end
+end
+end
+pcall(ctx.data.set,"wIdle",any and idle)
+end
 return ok
 end
 local function sportLine(ctx,k)
